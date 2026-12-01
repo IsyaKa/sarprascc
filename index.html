@@ -15,6 +15,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
+    html {
+      scroll-behavior: smooth;
+    }
     body {
       font-family: 'Plus Jakarta Sans', sans-serif;
       background-color: #f1f5f9;
@@ -142,7 +145,7 @@
   <main id="main-app-container" class="flex-grow max-w-5xl w-full mx-auto px-4 py-6 sm:py-8">
 
     <!-- ==================== VIEW 0: PORTAL PUBLIK / SCAN QR & LACAK TIKET ==================== -->
-    <div id="view-public" class="hidden max-w-2xl mx-auto space-y-6">
+    <div id="view-public" class="hidden max-w-2xl mx-auto space-y-5">
       <div class="hero-pattern rounded-2xl p-6 sm:p-8 text-white shadow-lg space-y-4">
         <div class="flex items-center gap-2.5">
           <div class="w-10 h-10 rounded-xl bg-teal-500/20 border border-teal-400/30 flex items-center justify-center shrink-0">
@@ -170,17 +173,45 @@
         </div>
       </div>
 
-      <!-- HASIL SCAN QR RUANGAN / BARANG (DI ATAS KOTAK TIKET BANTUAN) -->
+      <!-- TOMBOL PINTASAN CEPAT DI BAWAH KOTAK IDENTITAS RUANGAN / PORTAL -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <button type="button" onclick="scrollToPublicSection('public-report-section', 'pub-ticket-reporter')" class="w-full py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
+          <span>⚠️</span>
+          <span>Laporkan Kerusakan Sarpras</span>
+        </button>
+        <button type="button" onclick="scrollToPublicSection('public-track-section', 'track-ticket-input')" class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
+          <span>🔍</span>
+          <span>Lacak Tiket Bantuan</span>
+        </button>
+      </div>
+
+      <!-- HASIL SCAN QR RUANGAN / BARANG -->
       <div id="public-scanned-detail" class="hidden bg-white rounded-2xl p-6 border border-slate-200 shadow-sm card-accent space-y-4">
-        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Daftar Aset / Detail Terdaftar</h2>
-          <button onclick="clearScanView()" class="text-xs font-bold text-teal-700 hover:underline cursor-pointer">Tutup Detail Scan</button>
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Daftar Aset / Detail Terdaftar</h2>
+            <p id="public-scanned-count-label" class="text-[11px] text-slate-500 mt-0.5">-</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- FILTER KATEGORI ASET DI HALAMAN SCAN RUANGAN -->
+            <select id="public-scan-cat-filter" onchange="renderScannedRoomAssets()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-slate-50 font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500">
+              <option value="">Semua Kategori</option>
+              <option value="Elektronik & IT">Elektronik & IT</option>
+              <option value="Mebel / Furnitur">Mebel / Furnitur</option>
+              <option value="AC & Kelistrikan">AC & Kelistrikan</option>
+              <option value="Alat Belajar / Lab">Alat Belajar / Lab</option>
+              <option value="Perlengkapan Asrama">Perlengkapan Asrama</option>
+              <option value="Olahraga & Seni">Olahraga & Seni</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
+            <button onclick="clearScanView()" class="text-xs font-bold text-teal-700 hover:underline cursor-pointer">Tutup Detail Scan</button>
+          </div>
         </div>
         <div id="public-scanned-items" class="space-y-2.5"></div>
       </div>
 
       <!-- MENU LACAK TIKET BANTUAN (PUBLIK) -->
-      <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
+      <div id="public-track-section" class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4 scroll-mt-4">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <div>
             <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-teal-50 text-teal-700 mb-1">Tracking Perbaikan</span>
@@ -200,7 +231,7 @@
       </div>
 
       <!-- FORM LAPOR KERUSAKAN CEPAT (PUBLIK) -->
-      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+      <div id="public-report-section" class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4 scroll-mt-4">
         <div class="border-b border-slate-100 pb-3">
           <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-100 text-amber-800 mb-1">Layanan Pengaduan Fasilitas</span>
           <h2 class="text-base font-extrabold text-slate-900">Laporkan Kerusakan Sarpras</h2>
@@ -774,6 +805,7 @@
     let roomViewMode = "grid";
     let lastCreatedTicketCode = "";
     let pendingAssetsToDelete = [];
+    let activeScannedRoomId = null;
 
     function escapeHtml(text) {
       const div = document.createElement("div");
@@ -785,6 +817,19 @@
       const d = new Date();
       const pad = n => String(n).padStart(2, "0");
       return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function scrollToPublicSection(sectionId, focusInputId) {
+      const target = document.getElementById(sectionId);
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+      if (focusInputId) {
+        setTimeout(() => {
+          const inp = document.getElementById(focusInputId);
+          if (inp) inp.focus({ preventScroll: true });
+        }, 450);
+      }
     }
 
     function generateTicketNumber() {
@@ -1530,7 +1575,6 @@
       btn.disabled = true;
       btn.textContent = "Menghapus...";
 
-      // Hapus menggunakan Firestore writeBatch (per 450 dokumen agar aman)
       const chunkSize = 450;
       for (let i = 0; i < pendingAssetsToDelete.length; i += chunkSize) {
         const chunk = pendingAssetsToDelete.slice(i, i + chunkSize);
@@ -1969,7 +2013,6 @@
 
       const wb = XLSX.utils.book_new();
 
-      // SHEET 1: Daftar Ruangan
       const roomsRows = roomsCache.map((r, idx) => {
         const roomAssets = assetsCache.filter(a => a.roomId === r.id);
         const totalUnits = roomAssets.reduce((s, x) => s + (Number(x.qty) || 0), 0);
@@ -1990,7 +2033,6 @@
       );
       XLSX.utils.book_append_sheet(wb, wsRooms, "Daftar Ruangan");
 
-      // SHEET 2: Barang Inventaris
       const assetsRows = assetsCache.map((a, idx) => ({
         "No": idx + 1,
         "Kode Inventaris": a.code || "-",
@@ -2011,7 +2053,6 @@
       );
       XLSX.utils.book_append_sheet(wb, wsAssets, "Barang Inventaris");
 
-      // SHEET 3: Laporan Kerusakan
       const ticketsRows = ticketsCache.map((t, idx) => ({
         "No": idx + 1,
         "Nomor Tiket": t.ticketCode || "-",
@@ -2032,7 +2073,6 @@
       );
       XLSX.utils.book_append_sheet(wb, wsTickets, "Laporan Kerusakan");
 
-      // SHEET 4: Peminjaman Sarpras
       const loansRows = loansCache.map((l, idx) => ({
         "No": idx + 1,
         "Nama Peminjam": l.borrower || "-",
@@ -2138,6 +2178,44 @@
       }, 80);
     }
 
+    function renderScannedRoomAssets() {
+      if (!activeScannedRoomId) return;
+      const itemsList = document.getElementById("public-scanned-items");
+      const countLabel = document.getElementById("public-scanned-count-label");
+      const selectedCat = document.getElementById("public-scan-cat-filter")?.value || "";
+
+      const allRoomAssets = assetsCache.filter(a => a.roomId === activeScannedRoomId);
+      const filteredAssets = selectedCat
+        ? allRoomAssets.filter(a => a.category === selectedCat)
+        : allRoomAssets;
+
+      if (countLabel) {
+        countLabel.textContent = selectedCat
+          ? `Menampilkan ${filteredAssets.length} item kategori ${selectedCat}`
+          : `Total ${allRoomAssets.length} item terdaftar di ruangan ini`;
+      }
+
+      if (allRoomAssets.length === 0) {
+        itemsList.innerHTML = `<p class="text-xs text-slate-500">Belum ada barang yang didata di ruangan ini.</p>`;
+        return;
+      }
+
+      if (filteredAssets.length === 0) {
+        itemsList.innerHTML = `<p class="text-xs text-slate-500">Tidak ada barang dengan kategori <strong>${escapeHtml(selectedCat)}</strong> di ruangan ini.</p>`;
+        return;
+      }
+
+      itemsList.innerHTML = filteredAssets.map(a => `
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+          <div>
+            <p class="text-xs font-extrabold text-slate-900">${escapeHtml(a.name)} <span class="text-slate-500">(${a.qty} unit)</span></p>
+            <p class="text-[11px] font-mono text-slate-500">${escapeHtml(a.code)} <span class="font-sans text-slate-400">• ${escapeHtml(a.category || "-")}</span></p>
+          </div>
+          <span class="px-2 py-0.5 rounded text-[10px] font-extrabold shrink-0 ${a.condition === 'Baik' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${escapeHtml(a.condition)}</span>
+        </div>
+      `).join("");
+    }
+
     function checkUrlHashScan() {
       const hash = window.location.hash;
       if (!hash || !hash.startsWith("#scan=")) return;
@@ -2147,12 +2225,16 @@
 
       const detailBox = document.getElementById("public-scanned-detail");
       const itemsList = document.getElementById("public-scanned-items");
+      const catFilterEl = document.getElementById("public-scan-cat-filter");
+      const countLabel = document.getElementById("public-scanned-count-label");
+
       document.getElementById("public-hero-default").classList.add("hidden");
       document.getElementById("public-hero-scanned").classList.remove("hidden");
 
       if (type === "room") {
         const room = roomsCache.find(r => r.id === id);
         if (!room) return;
+        activeScannedRoomId = room.id;
         document.getElementById("scanned-badge-type").textContent = `KIR • ${room.code}`;
         document.getElementById("scanned-title").textContent = room.name;
         document.getElementById("scanned-subtitle").textContent = room.unit;
@@ -2163,24 +2245,13 @@
           populatePublicAssetDropdown();
         }
 
-        const roomAssets = assetsCache.filter(a => a.roomId === room.id);
+        if (catFilterEl) catFilterEl.classList.remove("hidden");
         detailBox.classList.remove("hidden");
-        if (roomAssets.length === 0) {
-          itemsList.innerHTML = `<p class="text-xs text-slate-500">Belum ada barang yang didata di ruangan ini.</p>`;
-        } else {
-          itemsList.innerHTML = roomAssets.map(a => `
-            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
-              <div>
-                <p class="text-xs font-extrabold text-slate-900">${escapeHtml(a.name)} <span class="text-slate-500">(${a.qty} unit)</span></p>
-                <p class="text-[11px] font-mono text-slate-500">${escapeHtml(a.code)}</p>
-              </div>
-              <span class="px-2 py-0.5 rounded text-[10px] font-extrabold ${a.condition === 'Baik' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${escapeHtml(a.condition)}</span>
-            </div>
-          `).join("");
-        }
+        renderScannedRoomAssets();
       } else if (type === "asset") {
         const asset = assetsCache.find(a => a.id === id);
         if (!asset) return;
+        activeScannedRoomId = null;
         document.getElementById("scanned-badge-type").textContent = `ASET • ${asset.code}`;
         document.getElementById("scanned-title").textContent = asset.name;
         document.getElementById("scanned-subtitle").textContent = `Lokasi: ${asset.roomName} • Kondisi: ${asset.condition}`;
@@ -2192,6 +2263,8 @@
           document.getElementById("pub-ticket-asset").value = asset.id;
         }
 
+        if (catFilterEl) catFilterEl.classList.add("hidden");
+        if (countLabel) countLabel.textContent = "Detail informasi barang inventaris";
         detailBox.classList.remove("hidden");
         itemsList.innerHTML = `
           <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1 text-xs">
@@ -2206,6 +2279,9 @@
     }
 
     function clearScanView() {
+      activeScannedRoomId = null;
+      const catFilterEl = document.getElementById("public-scan-cat-filter");
+      if (catFilterEl) catFilterEl.value = "";
       history.replaceState(null, "", window.location.pathname);
       document.getElementById("public-scanned-detail").classList.add("hidden");
       document.getElementById("public-hero-scanned").classList.add("hidden");
