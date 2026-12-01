@@ -43,7 +43,8 @@
       #main-app-container,
       #app-footer,
       #qr-modal,
-      #login-modal {
+      #login-modal,
+      #delete-all-assets-modal {
         display: none !important;
       }
       #print-qr-sheet {
@@ -516,7 +517,7 @@
 
       <!-- TABEL / DAFTAR BARANG -->
       <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+        <div class="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-100 pb-3">
           <div class="flex flex-wrap items-center gap-2.5">
             <h2 class="text-base font-extrabold text-slate-900">Daftar Seluruh Inventaris Barang</h2>
             <button type="button" onclick="printBatchQrStickers('assets')" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-2xs transition cursor-pointer">
@@ -533,6 +534,16 @@
             <select id="filter-asset-room" onchange="renderAssetsList()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">
               <option value="">Semua Ruangan</option>
             </select>
+            <select id="filter-asset-cat" onchange="renderAssetsList()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white font-semibold">
+              <option value="">Semua Kategori</option>
+              <option value="Elektronik & IT">Elektronik & IT</option>
+              <option value="Mebel / Furnitur">Mebel / Furnitur</option>
+              <option value="AC & Kelistrikan">AC & Kelistrikan</option>
+              <option value="Alat Belajar / Lab">Alat Belajar / Lab</option>
+              <option value="Perlengkapan Asrama">Perlengkapan Asrama</option>
+              <option value="Olahraga & Seni">Olahraga & Seni</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
             <select id="filter-asset-cond" onchange="renderAssetsList()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">
               <option value="">Semua Kondisi</option>
               <option value="Baik">Baik</option>
@@ -540,6 +551,9 @@
               <option value="Rusak Berat">Rusak Berat</option>
             </select>
             <input type="text" id="search-asset-input" oninput="renderAssetsList()" placeholder="Cari nama / kode barang..." class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs" />
+            <button type="button" onclick="openDeleteAllAssetsModal()" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-2xs transition cursor-pointer">
+              🗑️ Hapus Semua
+            </button>
           </div>
         </div>
         <div id="assets-list-container" class="space-y-2.5"></div>
@@ -646,6 +660,38 @@
 
   </main>
 
+  <!-- MODAL KONFIRMASI HAPUS SEMUA BARANG INVENTARIS -->
+  <div id="delete-all-assets-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-rose-200 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 font-extrabold text-lg">
+          ⚠️
+        </div>
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">Peringatan Hapus Massal Barang!</h3>
+          <p id="delete-all-assets-desc" class="text-xs text-slate-600 mt-1 leading-relaxed">-</p>
+        </div>
+      </div>
+
+      <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 space-y-2">
+        <p class="font-bold">Tindakan ini tidak dapat dibatalkan dan data akan terhapus permanen dari database.</p>
+        <label class="block text-[11px] font-bold uppercase text-rose-900 pt-1">
+          Ketik <span class="font-mono bg-white px-1.5 py-0.5 rounded border border-rose-300">HAPUS</span> di bawah ini untuk mengonfirmasi:
+        </label>
+        <input type="text" id="delete-all-confirm-input" oninput="validateDeleteAllInput()" placeholder="Ketik HAPUS" class="w-full px-3 py-2 rounded-lg border border-rose-300 bg-white text-xs font-mono font-bold uppercase focus:outline-none focus:ring-2 focus:ring-rose-500" />
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button type="button" onclick="closeDeleteAllAssetsModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
+          Batal
+        </button>
+        <button type="button" id="btn-confirm-delete-all-assets" disabled onclick="executeDeleteAllAssets()" class="px-4 py-2 rounded-xl bg-rose-600 disabled:bg-rose-300 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition cursor-pointer disabled:cursor-not-allowed">
+          Ya, Hapus Permanen
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL PREVIEW & DOWNLOAD STIKER QR -->
   <div id="qr-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 text-center space-y-4">
@@ -727,6 +773,7 @@
     let editingAssetId = null;
     let roomViewMode = "grid";
     let lastCreatedTicketCode = "";
+    let pendingAssetsToDelete = [];
 
     function escapeHtml(text) {
       const div = document.createElement("div");
@@ -1431,6 +1478,7 @@
     function getFilteredAssets() {
       const instFilter = document.getElementById("filter-asset-inst")?.value || "";
       const roomFilter = document.getElementById("filter-asset-room")?.value || "";
+      const catFilter = document.getElementById("filter-asset-cat")?.value || "";
       const condFilter = document.getElementById("filter-asset-cond")?.value || "";
       const kw = (document.getElementById("search-asset-input")?.value || "").toLowerCase();
 
@@ -1438,10 +1486,63 @@
         const itemInst = a.institution || (a.code?.split("/")[1] || "");
         if (instFilter && itemInst !== instFilter) return false;
         if (roomFilter && a.roomId !== roomFilter) return false;
+        if (catFilter && a.category !== catFilter) return false;
         if (condFilter && a.condition !== condFilter) return false;
         if (kw && !a.name.toLowerCase().includes(kw) && !a.code.toLowerCase().includes(kw)) return false;
         return true;
       });
+    }
+
+    // ==================== HAPUS MASSAL INVENTARIS DENGAN KONFIRMASI ====================
+    function openDeleteAllAssetsModal() {
+      const filtered = getFilteredAssets();
+      if (filtered.length === 0) {
+        alert("Tidak ada data barang inventaris yang tampil untuk dihapus.");
+        return;
+      }
+
+      pendingAssetsToDelete = [...filtered];
+      const isFiltered = filtered.length < assetsCache.length;
+      const descEl = document.getElementById("delete-all-assets-desc");
+      descEl.innerHTML = isFiltered
+        ? `Anda akan menghapus <strong>${filtered.length} item barang</strong> yang sedang tampil sesuai filter saat ini (dari total ${assetsCache.length} barang terdaftar).`
+        : `Anda akan menghapus <strong>SEMUA (${filtered.length} item)</strong> barang inventaris yang terdaftar di sistem.`;
+
+      document.getElementById("delete-all-confirm-input").value = "";
+      document.getElementById("btn-confirm-delete-all-assets").disabled = true;
+      document.getElementById("btn-confirm-delete-all-assets").textContent = "Ya, Hapus Permanen";
+      document.getElementById("delete-all-assets-modal").classList.remove("hidden");
+    }
+
+    function closeDeleteAllAssetsModal() {
+      document.getElementById("delete-all-assets-modal").classList.add("hidden");
+      pendingAssetsToDelete = [];
+    }
+
+    function validateDeleteAllInput() {
+      const val = document.getElementById("delete-all-confirm-input").value.trim().toUpperCase();
+      document.getElementById("btn-confirm-delete-all-assets").disabled = (val !== "HAPUS");
+    }
+
+    async function executeDeleteAllAssets() {
+      if (pendingAssetsToDelete.length === 0) return;
+      const btn = document.getElementById("btn-confirm-delete-all-assets");
+      btn.disabled = true;
+      btn.textContent = "Menghapus...";
+
+      // Hapus menggunakan Firestore writeBatch (per 450 dokumen agar aman)
+      const chunkSize = 450;
+      for (let i = 0; i < pendingAssetsToDelete.length; i += chunkSize) {
+        const chunk = pendingAssetsToDelete.slice(i, i + chunkSize);
+        const batch = db.batch();
+        chunk.forEach(item => {
+          const docRef = db.collection("sarpras_assets").doc(item.id);
+          batch.delete(docRef);
+        });
+        await batch.commit();
+      }
+
+      closeDeleteAllAssetsModal();
     }
 
     function renderAssetsList() {
@@ -1517,7 +1618,9 @@
           alert("Tidak ada data barang inventaris untuk dicetak.");
           return;
         }
-        subHeaderEl.textContent = `Label QR Inventaris Barang (${assets.length} Item) • Dicetak pada ${getFormattedNow()}`;
+        const catFilter = document.getElementById("filter-asset-cat")?.value || "";
+        const catText = catFilter ? ` • Kategori: ${catFilter}` : "";
+        subHeaderEl.textContent = `Label QR Inventaris Barang (${assets.length} Item${catText}) • Dicetak pada ${getFormattedNow()}`;
         itemsToPrint = assets.map(a => {
           const inst = a.institution || (a.code?.split("/")[1] || "-");
           return {
