@@ -272,12 +272,17 @@
     <!-- ==================== VIEW 2: MANAJEMEN RUANGAN & QR ==================== -->
     <div id="view-rooms" class="hidden space-y-6">
       <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-        <div class="border-b border-slate-100 pb-3">
-          <h2 class="text-base font-extrabold text-slate-900">Tambah Data Ruangan / Lokasi</h2>
-          <p class="text-xs text-slate-500">Setiap ruangan otomatis mendapatkan Kode QR KIR (Kartu Inventaris Ruangan) untuk ditempel di pintu.</p>
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div>
+            <h2 id="room-form-title" class="text-base font-extrabold text-slate-900">Tambah Data Ruangan / Lokasi</h2>
+            <p class="text-xs text-slate-500">Setiap ruangan otomatis mendapatkan Kode QR KIR (Kartu Inventaris Ruangan) untuk ditempel di pintu.</p>
+          </div>
+          <button type="button" id="btn-cancel-edit-room" onclick="resetRoomForm()" class="hidden px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
+            Batal Edit
+          </button>
         </div>
 
-        <form onsubmit="handleAddRoom(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+        <form onsubmit="handleSaveRoom(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
           <div>
             <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Unit / Gedung *</label>
             <select id="room-unit" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs bg-white font-semibold">
@@ -301,7 +306,7 @@
             <input type="text" id="room-pic" placeholder="Nama Guru / Musyrif" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs" />
           </div>
           <div class="sm:col-span-4 flex justify-end">
-            <button type="submit" class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-sm transition cursor-pointer">
+            <button type="submit" id="btn-submit-room" class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-sm transition cursor-pointer">
               + Simpan Ruangan
             </button>
           </div>
@@ -323,7 +328,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <div>
             <h2 id="asset-form-title" class="text-base font-extrabold text-slate-900">Input / Tambah Inventaris Barang</h2>
-            <p class="text-xs text-slate-500">Catat aset baru beserta ruangan penempatan, jumlah, dan kondisinya.</p>
+            <p class="text-xs text-slate-500">Kode inventaris terisi otomatis sesuai <strong>Lembaga</strong>, <strong>Tahun Beli</strong>, dan <strong>urutan per lembaga</strong>.</p>
           </div>
           <button type="button" id="btn-cancel-edit-asset" onclick="resetAssetForm()" class="hidden px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">
             Batal Edit
@@ -331,17 +336,25 @@
         </div>
 
         <form onsubmit="handleSaveAsset(event)" class="space-y-4">
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3.5">
             <div>
               <div class="flex items-center justify-between mb-1">
                 <label class="block text-xs font-bold text-slate-700 uppercase">Kode Inventaris *</label>
-                <button type="button" onclick="generateAssetCode()" class="text-[11px] font-bold text-teal-700 hover:underline cursor-pointer">⚡ Auto Kode</button>
+                <button type="button" onclick="autoFillAssetCode(true)" class="text-[11px] font-bold text-teal-700 hover:underline cursor-pointer">⚡ Auto Kode</button>
               </div>
-              <input type="text" id="asset-code" required placeholder="INV/CC/2026/001" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-mono" />
+              <input type="text" id="asset-code" required placeholder="INV/SMP/2026/001" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-mono font-bold bg-slate-50/70" />
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nama Barang *</label>
               <input type="text" id="asset-name" required placeholder="Contoh: Proyektor Epson EB-E500" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Lembaga *</label>
+              <select id="asset-institution" onchange="autoFillAssetCode(false)" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs bg-white font-bold text-teal-800">
+                <option value="SMP">SMP</option>
+                <option value="SMA">SMA</option>
+                <option value="PESANTREN">PESANTREN</option>
+              </select>
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Lokasi Ruangan *</label>
@@ -378,7 +391,7 @@
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Tahun Beli</label>
-              <input type="text" id="asset-year" value="2026" placeholder="2026" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs" />
+              <input type="text" id="asset-year" oninput="autoFillAssetCode(false)" value="2026" placeholder="2026" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold" />
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Sumber Dana</label>
@@ -404,6 +417,12 @@
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <h2 class="text-base font-extrabold text-slate-900">Daftar Seluruh Inventaris Barang</h2>
           <div class="flex flex-wrap items-center gap-2">
+            <select id="filter-asset-inst" onchange="renderAssetsList()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white font-semibold">
+              <option value="">Semua Lembaga</option>
+              <option value="SMP">SMP</option>
+              <option value="SMA">SMA</option>
+              <option value="PESANTREN">PESANTREN</option>
+            </select>
             <select id="filter-asset-room" onchange="renderAssetsList()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">
               <option value="">Semua Ruangan</option>
             </select>
@@ -597,6 +616,7 @@
     let assetsCache = [];
     let ticketsCache = [];
     let loansCache = [];
+    let editingRoomId = null;
     let editingAssetId = null;
     let lastCreatedTicketCode = "";
 
@@ -665,6 +685,9 @@
       db.collection("sarpras_assets").orderBy("createdAtMs", "desc").onSnapshot(snap => {
         assetsCache = [];
         snap.forEach(d => assetsCache.push(d.data()));
+        if (!editingAssetId) {
+          autoFillAssetCode(false);
+        }
         renderAssetsList();
         renderRoomsList();
         renderDashboard();
@@ -856,21 +879,63 @@
       document.getElementById(`view-${mode}`).classList.remove("hidden");
       const activeBtn = document.getElementById(`btn-tab-${mode}`);
       if (activeBtn) activeBtn.className = activeClass;
+
+      if (mode === "assets" && !editingAssetId) {
+        autoFillAssetCode(false);
+      }
     }
 
-    // ==================== RUANGAN & STIKER QR ====================
-    async function handleAddRoom(e) {
+    // ==================== RUANGAN (TAMBAH, EDIT, HAPUS) & STIKER QR ====================
+    async function handleSaveRoom(e) {
       e.preventDefault();
       const unit = document.getElementById("room-unit").value;
       const code = document.getElementById("room-code").value.trim().toUpperCase();
       const name = document.getElementById("room-name").value.trim();
       const pic = document.getElementById("room-pic").value.trim();
-      const id = "room-" + Date.now();
+      const id = editingRoomId || ("room-" + Date.now());
+
+      const existingRoom = editingRoomId ? roomsCache.find(r => r.id === editingRoomId) : null;
 
       await db.collection("sarpras_rooms").doc(id).set({
-        id, unit, code, name, pic, createdAtMs: Date.now()
+        id,
+        unit,
+        code,
+        name,
+        pic,
+        createdAtMs: existingRoom?.createdAtMs || Date.now()
       });
 
+      // Jika sedang edit ruangan dan namanya berubah, perbarui juga roomName pada barang di ruangan tersebut
+      if (editingRoomId && existingRoom && existingRoom.name !== name) {
+        const affectedAssets = assetsCache.filter(a => a.roomId === id);
+        for (const ast of affectedAssets) {
+          await db.collection("sarpras_assets").doc(ast.id).update({ roomName: name });
+        }
+      }
+
+      resetRoomForm();
+    }
+
+    function editRoomItem(id) {
+      const found = roomsCache.find(r => r.id === id);
+      if (!found) return;
+      editingRoomId = id;
+      document.getElementById("room-form-title").textContent = "Edit Data Ruangan / Lokasi";
+      document.getElementById("btn-submit-room").textContent = "Simpan Perubahan Ruangan";
+      document.getElementById("btn-cancel-edit-room").classList.remove("hidden");
+
+      document.getElementById("room-unit").value = found.unit;
+      document.getElementById("room-code").value = found.code;
+      document.getElementById("room-name").value = found.name;
+      document.getElementById("room-pic").value = found.pic || "";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function resetRoomForm() {
+      editingRoomId = null;
+      document.getElementById("room-form-title").textContent = "Tambah Data Ruangan / Lokasi";
+      document.getElementById("btn-submit-room").textContent = "+ Simpan Ruangan";
+      document.getElementById("btn-cancel-edit-room").classList.add("hidden");
       document.getElementById("room-code").value = "";
       document.getElementById("room-name").value = "";
       document.getElementById("room-pic").value = "";
@@ -878,6 +943,7 @@
 
     async function deleteRoom(id) {
       if (!confirm("Hapus ruangan ini?")) return;
+      if (editingRoomId === id) resetRoomForm();
       await db.collection("sarpras_rooms").doc(id).delete();
     }
 
@@ -930,9 +996,12 @@
             <h3 class="text-sm font-extrabold text-slate-900 mt-1.5">${escapeHtml(r.name)}</h3>
             <p class="text-xs text-slate-500 mt-0.5">PJ: <strong class="text-slate-700">${escapeHtml(r.pic || "-")}</strong> • Isi: <strong>${totalUnits} unit</strong> (${roomAssets.length} jenis)</p>
           </div>
-          <div class="pt-2 border-t border-slate-200/70 flex items-center gap-2">
+          <div class="pt-2 border-t border-slate-200/70 flex flex-wrap items-center gap-2">
             <button onclick="openQrStickerModal('room', '${r.id}', '${escapeHtml(r.code)}', '${escapeHtml(r.name)}', '${escapeHtml(r.unit)}')" class="px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold cursor-pointer">
               Lihat & Cetak QR Ruangan
+            </button>
+            <button onclick="editRoomItem('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">
+              Edit
             </button>
             <button onclick="deleteRoom('${r.id}')" class="px-2.5 py-1.5 rounded-lg text-rose-600 hover:bg-rose-50 text-xs font-bold ml-auto cursor-pointer">
               Hapus
@@ -943,18 +1012,50 @@
       });
     }
 
-    // ==================== INVENTARIS BARANG ====================
-    function generateAssetCode() {
-      const year = new Date().getFullYear();
-      const seq = String(assetsCache.length + 1).padStart(3, "0");
-      const rand = Math.floor(10 + Math.random() * 89);
-      document.getElementById("asset-code").value = `INV/CC/${year}/${seq}-${rand}`;
+    // ==================== INVENTARIS BARANG & AUTO KODE PER LEMBAGA ====================
+    function autoFillAssetCode(forceOverwrite = false) {
+      // Jangan timpa otomatis saat sedang mode Edit barang, kecuali user klik tombol "Auto Kode"
+      if (editingAssetId && !forceOverwrite) return;
+
+      const instEl = document.getElementById("asset-institution");
+      const yearEl = document.getElementById("asset-year");
+      const codeEl = document.getElementById("asset-code");
+      if (!instEl || !yearEl || !codeEl) return;
+
+      const institution = (instEl.value || "SMP").trim().toUpperCase();
+      const rawYear = (yearEl.value || "").trim();
+      const year = rawYear || String(new Date().getFullYear());
+
+      // Hitung nomor urut tertinggi khusus untuk lembaga yang dipilih (INV/<LEMBAGA>/<TAHUN>/<001>)
+      const instAssets = assetsCache.filter(a => {
+        const aInst = (a.institution || "").toUpperCase();
+        const aCode = (a.code || "").toUpperCase();
+        return aInst === institution || aCode.startsWith(`INV/${institution}/`);
+      });
+
+      let maxSeq = 0;
+      instAssets.forEach(a => {
+        const match = (a.code || "").match(/^INV\/[A-Z]+\/\d{4}\/(\d+)/i);
+        if (match) {
+          const num = parseInt(match[1], 10);
+          if (!isNaN(num) && num > maxSeq) {
+            maxSeq = num;
+          }
+        }
+      });
+
+      // Pastikan urutan tidak pernah lebih kecil dari jumlah aset lembaga tersebut
+      const nextNum = Math.max(maxSeq, instAssets.length) + 1;
+      const seqStr = String(nextNum).padStart(3, "0");
+
+      codeEl.value = `INV/${institution}/${year}/${seqStr}`;
     }
 
     async function handleSaveAsset(e) {
       e.preventDefault();
       const code = document.getElementById("asset-code").value.trim().toUpperCase();
       const name = document.getElementById("asset-name").value.trim();
+      const institution = document.getElementById("asset-institution").value;
       const roomId = document.getElementById("asset-room").value;
       const category = document.getElementById("asset-category").value;
       const qty = parseInt(document.getElementById("asset-qty").value, 10) || 1;
@@ -969,6 +1070,7 @@
         id,
         code,
         name,
+        institution,
         roomId,
         roomName: roomObj ? roomObj.name : "-",
         category,
@@ -996,11 +1098,12 @@
 
       document.getElementById("asset-code").value = found.code;
       document.getElementById("asset-name").value = found.name;
+      document.getElementById("asset-institution").value = found.institution || "SMP";
       document.getElementById("asset-room").value = found.roomId;
       document.getElementById("asset-category").value = found.category;
       document.getElementById("asset-qty").value = found.qty;
       document.getElementById("asset-condition").value = found.condition;
-      document.getElementById("asset-year").value = found.year || "";
+      document.getElementById("asset-year").value = found.year || "2026";
       document.getElementById("asset-source").value = found.source || "Yayasan";
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -1010,10 +1113,10 @@
       document.getElementById("asset-form-title").textContent = "Input / Tambah Inventaris Barang";
       document.getElementById("btn-submit-asset").textContent = "+ Simpan Data Barang";
       document.getElementById("btn-cancel-edit-asset").classList.add("hidden");
-      document.getElementById("asset-code").value = "";
       document.getElementById("asset-name").value = "";
       document.getElementById("asset-qty").value = 1;
       document.getElementById("asset-condition").value = "Baik";
+      autoFillAssetCode(true);
     }
 
     async function deleteAssetItem(id) {
@@ -1024,11 +1127,14 @@
     function renderAssetsList() {
       const container = document.getElementById("assets-list-container");
       if (!container) return;
+      const instFilter = document.getElementById("filter-asset-inst")?.value || "";
       const roomFilter = document.getElementById("filter-asset-room")?.value || "";
       const condFilter = document.getElementById("filter-asset-cond")?.value || "";
       const kw = (document.getElementById("search-asset-input")?.value || "").toLowerCase();
 
       const filtered = assetsCache.filter(a => {
+        const itemInst = a.institution || (a.code?.split("/")[1] || "");
+        if (instFilter && itemInst !== instFilter) return false;
         if (roomFilter && a.roomId !== roomFilter) return false;
         if (condFilter && a.condition !== condFilter) return false;
         if (kw && !a.name.toLowerCase().includes(kw) && !a.code.toLowerCase().includes(kw)) return false;
@@ -1045,6 +1151,7 @@
         const condBadge = a.condition === "Baik"
           ? "bg-emerald-100 text-emerald-800"
           : (a.condition === "Rusak Ringan" ? "bg-amber-100 text-amber-800" : "bg-rose-100 text-rose-800");
+        const instLabel = a.institution || (a.code?.split("/")[1] || "-");
 
         const row = document.createElement("div");
         row.className = "p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-3";
@@ -1052,6 +1159,7 @@
           <div class="space-y-1">
             <div class="flex flex-wrap items-center gap-2">
               <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-800 text-[10px] font-mono font-bold">${escapeHtml(a.code)}</span>
+              <span class="px-2 py-0.5 rounded bg-teal-100 text-teal-800 text-[10px] font-extrabold">${escapeHtml(instLabel)}</span>
               <span class="px-2 py-0.5 rounded text-[10px] font-extrabold ${condBadge}">${escapeHtml(a.condition)}</span>
               <span class="text-[11px] font-semibold text-teal-700">📍 ${escapeHtml(a.roomName)}</span>
             </div>
@@ -1059,7 +1167,7 @@
             <p class="text-[11px] text-slate-500">Kategori: ${escapeHtml(a.category)} • Tahun: ${escapeHtml(a.year || "-")} • Dana: ${escapeHtml(a.source || "-")}</p>
           </div>
           <div class="flex flex-wrap items-center gap-1.5">
-            <button onclick="openQrStickerModal('asset', '${a.id}', '${escapeHtml(a.code)}', '${escapeHtml(a.name)}', 'Lokasi: ${escapeHtml(a.roomName)}')" class="px-2.5 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-700 text-xs font-bold cursor-pointer">
+            <button onclick="openQrStickerModal('asset', '${a.id}', '${escapeHtml(a.code)}', '${escapeHtml(a.name)}', '${escapeHtml(instLabel)} • Lokasi: ${escapeHtml(a.roomName)}')" class="px-2.5 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-700 text-xs font-bold cursor-pointer">
               QR Stiker
             </button>
             <button onclick="editAssetItem('${a.id}')" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">
@@ -1376,9 +1484,9 @@
     }
 
     function exportAssetsToCSV() {
-      const headers = ["Kode Inventaris", "Nama Barang", "Ruangan", "Kategori", "Jumlah", "Kondisi", "Tahun", "Sumber Dana"];
+      const headers = ["Kode Inventaris", "Lembaga", "Nama Barang", "Ruangan", "Kategori", "Jumlah", "Kondisi", "Tahun", "Sumber Dana"];
       const rows = assetsCache.map(a => [
-        `"${a.code}"`, `"${a.name}"`, `"${a.roomName}"`, `"${a.category}"`, a.qty, `"${a.condition}"`, `"${a.year || ""}"`, `"${a.source || ""}"`
+        `"${a.code}"`, `"${a.institution || ""}"`, `"${a.name}"`, `"${a.roomName}"`, `"${a.category}"`, a.qty, `"${a.condition}"`, `"${a.year || ""}"`, `"${a.source || ""}"`
       ]);
       const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
       const link = document.createElement("a");
@@ -1529,6 +1637,7 @@
         itemsList.innerHTML = `
           <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1 text-xs">
             <p><strong>Kode Inventaris:</strong> ${escapeHtml(asset.code)}</p>
+            <p><strong>Lembaga:</strong> ${escapeHtml(asset.institution || "-")}</p>
             <p><strong>Kategori:</strong> ${escapeHtml(asset.category)} (${asset.qty} unit)</p>
             <p><strong>Tahun / Sumber Dana:</strong> ${escapeHtml(asset.year || "-")} / ${escapeHtml(asset.source || "-")}</p>
             <p><strong>Kondisi Terkini:</strong> ${escapeHtml(asset.condition)}</p>
@@ -1546,6 +1655,7 @@
 
     window.addEventListener("DOMContentLoaded", async () => {
       await initCloudListeners();
+      autoFillAssetCode(true);
       refreshAppView();
     });
   </script>
