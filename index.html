@@ -6,6 +6,8 @@
   <title>E-Sarpras CC • Sistem Informasi Manajemen Sarana & Prasarana</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- SheetJS untuk Export Multi-Sheet Excel (.xlsx) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <!-- Firebase SDK (Compat v10) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -26,9 +28,76 @@
     .card-accent {
       border-left: 4px solid #0d9488;
     }
+
+    /* STYLING KHUSUS LEMBAR CETAK / SAVE PDF SEMUA STIKER QR */
+    #print-qr-sheet {
+      display: none;
+    }
+    @media print {
+      body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      #admin-navbar,
+      #main-app-container,
+      #app-footer,
+      #qr-modal,
+      #login-modal {
+        display: none !important;
+      }
+      #print-qr-sheet {
+        display: block !important;
+        width: 100%;
+        padding: 8mm;
+        box-sizing: border-box;
+      }
+      .print-sheet-header {
+        text-align: center;
+        margin-bottom: 6mm;
+        padding-bottom: 3mm;
+        border-bottom: 2px solid #0d9488;
+      }
+      .print-qr-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 5mm;
+      }
+      .print-sticker-card {
+        border: 2px solid #0d9488;
+        border-radius: 10px;
+        padding: 4mm;
+        text-align: center;
+        break-inside: avoid;
+        page-break-inside: avoid;
+        background: #ffffff;
+      }
+      .print-sticker-qr {
+        width: 120px;
+        height: 120px;
+        margin: 6px auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .print-sticker-qr img,
+      .print-sticker-qr canvas {
+        width: 120px !important;
+        height: 120px !important;
+      }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between antialiased">
+
+  <!-- AREA LEMBAR CETAK MASSAL QR (HANYA MUNCUL SAAT PRINT / PDF) -->
+  <div id="print-qr-sheet">
+    <div class="print-sheet-header">
+      <div style="font-size: 14px; font-weight: 800; color: #0f172a;">E-SARPRAS CC • LEMBAR LABEL STIKER QR INVENTARIS</div>
+      <div id="print-sheet-subtitle" style="font-size: 11px; color: #475569; margin-top: 2px;">-</div>
+    </div>
+    <div id="print-qr-grid" class="print-qr-grid"></div>
+  </div>
 
   <!-- TOP ADMIN NAVBAR -->
   <nav id="admin-navbar" class="hidden bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-50">
@@ -69,26 +138,21 @@
   </nav>
 
   <!-- MAIN CONTENT -->
-  <main class="flex-grow max-w-5xl w-full mx-auto px-4 py-6 sm:py-8">
+  <main id="main-app-container" class="flex-grow max-w-5xl w-full mx-auto px-4 py-6 sm:py-8">
 
     <!-- ==================== VIEW 0: PORTAL PUBLIK / SCAN QR & LACAK TIKET ==================== -->
     <div id="view-public" class="hidden max-w-2xl mx-auto space-y-6">
-      <div class="hero-pattern rounded-2xl p-7 sm:p-8 text-white shadow-lg space-y-4">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-2.5">
-            <div class="w-10 h-10 rounded-xl bg-teal-500/20 border border-teal-400/30 flex items-center justify-center">
-              <svg class="w-6 h-6 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h12m-.75 4.5H21m-3.75 3.75h.008v.008h-.008v-.008zm0 3h.008v.008h-.008v-.008zm0 3h.008v.008h-.008v-.008z" />
-              </svg>
-            </div>
-            <div>
-              <p class="text-xs font-bold uppercase tracking-widest text-teal-300">E-Sarpras CC</p>
-              <p class="text-[11px] text-slate-300">Sistem Manajemen Sarana & Prasarana Sekolah</p>
-            </div>
+      <div class="hero-pattern rounded-2xl p-6 sm:p-8 text-white shadow-lg space-y-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-teal-500/20 border border-teal-400/30 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h12m-.75 4.5H21m-3.75 3.75h.008v.008h-.008v-.008zm0 3h.008v.008h-.008v-.008zm0 3h.008v.008h-.008v-.008z" />
+            </svg>
           </div>
-          <button onclick="openLoginModal()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/15 transition cursor-pointer">
-            Login Admin / Staf
-          </button>
+          <div>
+            <p class="text-xs font-bold uppercase tracking-widest text-teal-300">E-Sarpras CC</p>
+            <p class="text-[11px] text-slate-300">Sistem Manajemen Sarana & Prasarana Sekolah</p>
+          </div>
         </div>
 
         <div id="public-hero-default" class="pt-2 text-center space-y-2">
@@ -103,6 +167,15 @@
           <h1 id="scanned-title" class="text-xl sm:text-2xl font-extrabold">-</h1>
           <p id="scanned-subtitle" class="text-xs text-slate-300">-</p>
         </div>
+      </div>
+
+      <!-- HASIL SCAN QR RUANGAN / BARANG (DI ATAS KOTAK TIKET BANTUAN) -->
+      <div id="public-scanned-detail" class="hidden bg-white rounded-2xl p-6 border border-slate-200 shadow-sm card-accent space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Daftar Aset / Detail Terdaftar</h2>
+          <button onclick="clearScanView()" class="text-xs font-bold text-teal-700 hover:underline cursor-pointer">Tutup Detail Scan</button>
+        </div>
+        <div id="public-scanned-items" class="space-y-2.5"></div>
       </div>
 
       <!-- MENU LACAK TIKET BANTUAN (PUBLIK) -->
@@ -123,15 +196,6 @@
         </form>
 
         <div id="track-ticket-result" class="hidden"></div>
-      </div>
-
-      <!-- HASIL SCAN QR RUANGAN / BARANG -->
-      <div id="public-scanned-detail" class="hidden bg-white rounded-2xl p-6 border border-slate-200 shadow-sm card-accent space-y-4">
-        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Daftar Aset / Detail Terdaftar</h2>
-          <button onclick="clearScanView()" class="text-xs font-bold text-teal-700 hover:underline cursor-pointer">Tutup Detail Scan</button>
-        </div>
-        <div id="public-scanned-items" class="space-y-2.5"></div>
       </div>
 
       <!-- FORM LAPOR KERUSAKAN CEPAT (PUBLIK) -->
@@ -199,6 +263,16 @@
           </div>
         </form>
       </div>
+
+      <!-- TOMBOL LOGIN DI PALING BAWAH HALAMAN PUBLIK -->
+      <div class="pt-2 pb-1 text-center">
+        <button onclick="openLoginModal()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-600 text-xs font-bold border border-slate-200 shadow-2xs transition cursor-pointer">
+          <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+          </svg>
+          Login Admin / Staf Sarpras
+        </button>
+      </div>
     </div>
 
     <!-- ==================== VIEW 1: DASHBOARD ADMIN ==================== -->
@@ -208,11 +282,11 @@
           <h1 class="text-xl font-extrabold text-slate-900">Dashboard Manajemen Sarpras</h1>
           <p class="text-xs text-slate-500">Ringkasan kondisi aset, ruangan, tiket kerusakan, dan peminjaman secara real-time.</p>
         </div>
-        <button onclick="exportAssetsToCSV()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">
+        <button onclick="exportAllDataMultiSheet()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
           </svg>
-          Export Rekap Inventaris (.CSV)
+          Export Rekap Lengkap (4 Sheet .XLSX)
         </button>
       </div>
 
@@ -316,7 +390,12 @@
 
       <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-100 pb-3">
-          <h2 class="text-base font-extrabold text-slate-900">Daftar Ruangan & Label QR KIR</h2>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <h2 class="text-base font-extrabold text-slate-900">Daftar Ruangan & Label QR KIR</h2>
+            <button type="button" onclick="printBatchQrStickers('rooms')" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-2xs transition cursor-pointer">
+              🖨️ Cetak Semua QR Ruangan (PDF)
+            </button>
+          </div>
           <div class="flex flex-wrap items-center gap-2">
             <!-- URUTKAN RUANGAN -->
             <select id="sort-room-select" onchange="renderRoomsList()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white font-semibold">
@@ -438,7 +517,12 @@
       <!-- TABEL / DAFTAR BARANG -->
       <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-          <h2 class="text-base font-extrabold text-slate-900">Daftar Seluruh Inventaris Barang</h2>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <h2 class="text-base font-extrabold text-slate-900">Daftar Seluruh Inventaris Barang</h2>
+            <button type="button" onclick="printBatchQrStickers('assets')" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-2xs transition cursor-pointer">
+              🖨️ Cetak Semua QR Barang (PDF)
+            </button>
+          </div>
           <div class="flex flex-wrap items-center gap-2">
             <select id="filter-asset-inst" onchange="renderAssetsList()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white font-semibold">
               <option value="">Semua Lembaga</option>
@@ -609,7 +693,7 @@
   </div>
 
   <!-- FOOTER -->
-  <footer class="py-5 text-center text-xs text-slate-400 border-t border-slate-200/60 bg-white/50">
+  <footer id="app-footer" class="py-5 text-center text-xs text-slate-400 border-t border-slate-200/60 bg-white/50">
     <p>E-Sarpras CC • Sistem Informasi Manajemen Sarana & Prasarana Sekolah</p>
   </footer>
 
@@ -641,7 +725,7 @@
     let loansCache = [];
     let editingRoomId = null;
     let editingAssetId = null;
-    let roomViewMode = "grid"; // 'grid' | 'list'
+    let roomViewMode = "grid";
     let lastCreatedTicketCode = "";
 
     function escapeHtml(text) {
@@ -656,7 +740,6 @@
       return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
     }
 
-    // Generator Nomor Tiket Bantuan Format TKYYYYMMDDXXX (Contoh: TK20261201001)
     function generateTicketNumber() {
       const d = new Date();
       const yyyy = d.getFullYear();
@@ -1009,9 +1092,7 @@
       });
     }
 
-    function renderRoomsList() {
-      const container = document.getElementById("rooms-list-container");
-      if (!container) return;
+    function getFilteredSortedRooms() {
       const keyword = (document.getElementById("search-room-input")?.value || "").toLowerCase();
       const sortBy = document.getElementById("sort-room-select")?.value || "name_asc";
 
@@ -1022,7 +1103,6 @@
         (r.pic || "").toLowerCase().includes(keyword)
       );
 
-      // Pengurutan ruangan
       filtered.sort((a, b) => {
         if (sortBy === "name_asc") return a.name.localeCompare(b.name, "id", { numeric: true });
         if (sortBy === "name_desc") return b.name.localeCompare(a.name, "id", { numeric: true });
@@ -1043,6 +1123,13 @@
         }
         return 0;
       });
+      return filtered;
+    }
+
+    function renderRoomsList() {
+      const container = document.getElementById("rooms-list-container");
+      if (!container) return;
+      const filtered = getFilteredSortedRooms();
 
       if (filtered.length === 0) {
         container.innerHTML = `<p class="text-xs text-slate-400 col-span-2 text-center py-6">Belum ada data ruangan yang sesuai.</p>`;
@@ -1151,7 +1238,6 @@
       const condVal = document.getElementById("asset-condition")?.value || "";
       const srcVal = document.getElementById("asset-source")?.value || "";
 
-      // Cek apakah ada barang identik yang sudah tersimpan sebelumnya
       const identicalExisting = nameVal
         ? assetsCache.filter(a =>
             (a.name || "").trim().toLowerCase() === nameVal &&
@@ -1193,7 +1279,6 @@
       const roomObj = roomsCache.find(r => r.id === roomId);
       const roomName = roomObj ? roomObj.name : "-";
 
-      // Mode Edit Item Tunggal
       if (editingAssetId) {
         const existingObj = assetsCache.find(a => a.id === editingAssetId);
         await db.collection("sarpras_assets").doc(editingAssetId).set({
@@ -1215,7 +1300,6 @@
         return;
       }
 
-      // Cek apakah semua atribut identik dengan barang yang sudah ada di daftar inventaris
       const identicalExisting = assetsCache.filter(a =>
         (a.name || "").trim().toLowerCase() === name.toLowerCase() &&
         (a.institution || "").toUpperCase() === institution.toUpperCase() &&
@@ -1229,11 +1313,9 @@
       const nowBase = Date.now();
 
       if (identicalExisting.length > 0) {
-        // Ambil kode dasar dari barang identik yang sudah ada (misal INV/SMA/2026/001)
         const baseMatch = (identicalExisting[0].code || "").match(/^(INV\/[A-Z]+\/\d{4}\/\d+)/i);
         const baseCode = baseMatch ? baseMatch[1].toUpperCase() : getNextBaseSequenceForInstitution(institution, year);
 
-        // Jika barang identik yang lama belum memiliki akhiran .1, perbarui menjadi .1, .2, dst.
         let subCounter = 1;
         identicalExisting.sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
         for (const item of identicalExisting) {
@@ -1244,7 +1326,6 @@
           subCounter++;
         }
 
-        // Tambahkan unit-unit baru dengan akhiran lanjutan (.2, .3, dst.)
         for (let i = 0; i < qty; i++) {
           const newId = `ast-${nowBase + i}`;
           const finalCode = `${baseCode}.${subCounter + i}`;
@@ -1265,12 +1346,10 @@
           });
         }
       } else {
-        // Barang baru yang belum pernah ada sebelumnya
         const baseMatch = rawCodeInput.match(/^(INV\/[A-Z]+\/\d{4}\/\d+)/i);
         const baseCode = baseMatch ? baseMatch[1].toUpperCase() : getNextBaseSequenceForInstitution(institution, year);
 
         if (qty > 1) {
-          // Jika input jumlah > 1 sekaligus, pecah otomatis menjadi .1, .2, ..., .qty
           for (let i = 1; i <= qty; i++) {
             const newId = `ast-${nowBase + i}`;
             const finalCode = `${baseCode}.${i}`;
@@ -1291,7 +1370,6 @@
             });
           }
         } else {
-          // Input 1 unit tunggal tanpa kembaran
           const newId = `ast-${nowBase}`;
           await db.collection("sarpras_assets").doc(newId).set({
             id: newId,
@@ -1350,15 +1428,13 @@
       await db.collection("sarpras_assets").doc(id).delete();
     }
 
-    function renderAssetsList() {
-      const container = document.getElementById("assets-list-container");
-      if (!container) return;
+    function getFilteredAssets() {
       const instFilter = document.getElementById("filter-asset-inst")?.value || "";
       const roomFilter = document.getElementById("filter-asset-room")?.value || "";
       const condFilter = document.getElementById("filter-asset-cond")?.value || "";
       const kw = (document.getElementById("search-asset-input")?.value || "").toLowerCase();
 
-      const filtered = assetsCache.filter(a => {
+      return assetsCache.filter(a => {
         const itemInst = a.institution || (a.code?.split("/")[1] || "");
         if (instFilter && itemInst !== instFilter) return false;
         if (roomFilter && a.roomId !== roomFilter) return false;
@@ -1366,6 +1442,12 @@
         if (kw && !a.name.toLowerCase().includes(kw) && !a.code.toLowerCase().includes(kw)) return false;
         return true;
       });
+    }
+
+    function renderAssetsList() {
+      const container = document.getElementById("assets-list-container");
+      if (!container) return;
+      const filtered = getFilteredAssets();
 
       if (filtered.length === 0) {
         container.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Tidak ada data barang yang sesuai.</p>`;
@@ -1406,6 +1488,73 @@
         `;
         container.appendChild(row);
       });
+    }
+
+    // ==================== CETAK MASSAL LEMBAR PDF / PRINT SEMUA QR ====================
+    function printBatchQrStickers(mode) {
+      const baseUrl = window.location.href.split("#")[0];
+      const gridEl = document.getElementById("print-qr-grid");
+      const subHeaderEl = document.getElementById("print-sheet-subtitle");
+      gridEl.innerHTML = "";
+
+      let itemsToPrint = [];
+      if (mode === "rooms") {
+        const rooms = getFilteredSortedRooms();
+        if (rooms.length === 0) {
+          alert("Tidak ada data ruangan untuk dicetak.");
+          return;
+        }
+        subHeaderEl.textContent = `Label QR KIR Ruangan (${rooms.length} Ruangan) • Dicetak pada ${getFormattedNow()}`;
+        itemsToPrint = rooms.map(r => ({
+          url: `${baseUrl}#scan=room:${r.id}`,
+          code: r.code,
+          title: r.name,
+          sub: r.unit
+        }));
+      } else {
+        const assets = getFilteredAssets();
+        if (assets.length === 0) {
+          alert("Tidak ada data barang inventaris untuk dicetak.");
+          return;
+        }
+        subHeaderEl.textContent = `Label QR Inventaris Barang (${assets.length} Item) • Dicetak pada ${getFormattedNow()}`;
+        itemsToPrint = assets.map(a => {
+          const inst = a.institution || (a.code?.split("/")[1] || "-");
+          return {
+            url: `${baseUrl}#scan=asset:${a.id}`,
+            code: a.code,
+            title: a.name,
+            sub: `${inst} • ${a.roomName}`
+          };
+        });
+      }
+
+      itemsToPrint.forEach((item, idx) => {
+        const card = document.createElement("div");
+        card.className = "print-sticker-card";
+        card.innerHTML = `
+          <div style="font-size: 9px; font-weight: 800; color: #0f172a; letter-spacing: 0.4px;">E-SARPRAS CC</div>
+          <div id="batch-qr-box-${idx}" class="print-sticker-qr"></div>
+          <div style="font-size: 11px; font-weight: 800; font-family: monospace; color: #0d9488; margin-top: 2px;">${escapeHtml(item.code)}</div>
+          <div style="font-size: 11px; font-weight: 800; color: #0f172a; margin-top: 2px; line-height: 1.2;">${escapeHtml(item.title)}</div>
+          <div style="font-size: 9px; color: #64748b; margin-top: 2px;">${escapeHtml(item.sub)}</div>
+        `;
+        gridEl.appendChild(card);
+
+        const qrTarget = card.querySelector(`#batch-qr-box-${idx}`);
+        new QRCode(qrTarget, {
+          text: item.url,
+          width: 120,
+          height: 120,
+          colorDark: "#000000",
+          colorLight: "#ffffff",
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      });
+
+      setTimeout(() => {
+        window.print();
+      }, 250);
     }
 
     // ==================== TIKET LAPORAN KERUSAKAN & TRACKING ====================
@@ -1687,7 +1836,7 @@
       });
     }
 
-    // ==================== DASHBOARD & EXPORT CSV ====================
+    // ==================== DASHBOARD & EXPORT MULTI-SHEET EXCEL (.XLSX) ====================
     function renderDashboard() {
       const totalUnits = assetsCache.reduce((s, a) => s + (Number(a.qty) || 0), 0);
       const condBaik = assetsCache.filter(a => a.condition === "Baik").reduce((s, a) => s + (Number(a.qty) || 0), 0);
@@ -1709,16 +1858,97 @@
       document.getElementById("badge-active-loans").textContent = activeLoans;
     }
 
-    function exportAssetsToCSV() {
-      const headers = ["Kode Inventaris", "Lembaga", "Nama Barang", "Ruangan", "Kategori", "Jumlah", "Kondisi", "Tahun", "Sumber Dana"];
-      const rows = assetsCache.map(a => [
-        `"${a.code}"`, `"${a.institution || ""}"`, `"${a.name}"`, `"${a.roomName}"`, `"${a.category}"`, a.qty, `"${a.condition}"`, `"${a.year || ""}"`, `"${a.source || ""}"`
-      ]);
-      const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
-      const link = document.createElement("a");
-      link.setAttribute("href", encodeURI(csvContent));
-      link.setAttribute("download", `Rekap_Inventaris_Sarpras_${new Date().toISOString().slice(0, 10)}.csv`);
-      link.click();
+    function exportAllDataMultiSheet() {
+      if (typeof XLSX === "undefined") {
+        alert("Library Excel sedang dimuat, silakan coba beberapa detik lagi.");
+        return;
+      }
+
+      const wb = XLSX.utils.book_new();
+
+      // SHEET 1: Daftar Ruangan
+      const roomsRows = roomsCache.map((r, idx) => {
+        const roomAssets = assetsCache.filter(a => a.roomId === r.id);
+        const totalUnits = roomAssets.reduce((s, x) => s + (Number(x.qty) || 0), 0);
+        return {
+          "No": idx + 1,
+          "Kode Ruangan": r.code || "-",
+          "Nama Ruangan": r.name || "-",
+          "Unit / Gedung": r.unit || "-",
+          "Penanggung Jawab": r.pic || "-",
+          "Jumlah Jenis Barang": roomAssets.length,
+          "Total Unit Barang": totalUnits
+        };
+      });
+      const wsRooms = XLSX.utils.json_to_sheet(
+        roomsRows.length > 0
+          ? roomsRows
+          : [{ "No": "", "Kode Ruangan": "Belum ada data ruangan", "Nama Ruangan": "", "Unit / Gedung": "", "Penanggung Jawab": "", "Jumlah Jenis Barang": 0, "Total Unit Barang": 0 }]
+      );
+      XLSX.utils.book_append_sheet(wb, wsRooms, "Daftar Ruangan");
+
+      // SHEET 2: Barang Inventaris
+      const assetsRows = assetsCache.map((a, idx) => ({
+        "No": idx + 1,
+        "Kode Inventaris": a.code || "-",
+        "Lembaga": a.institution || (a.code?.split("/")[1] || "-"),
+        "Nama Barang": a.name || "-",
+        "Lokasi Ruangan": a.roomName || "-",
+        "Kategori": a.category || "-",
+        "Jumlah": Number(a.qty) || 1,
+        "Kondisi": a.condition || "-",
+        "Tahun Beli": a.year || "-",
+        "Sumber Dana": a.source || "-",
+        "Terakhir Diperbarui": a.updatedAt || "-"
+      }));
+      const wsAssets = XLSX.utils.json_to_sheet(
+        assetsRows.length > 0
+          ? assetsRows
+          : [{ "No": "", "Kode Inventaris": "Belum ada data barang", "Lembaga": "", "Nama Barang": "", "Lokasi Ruangan": "", "Kategori": "", "Jumlah": 0, "Kondisi": "", "Tahun Beli": "", "Sumber Dana": "", "Terakhir Diperbarui": "" }]
+      );
+      XLSX.utils.book_append_sheet(wb, wsAssets, "Barang Inventaris");
+
+      // SHEET 3: Laporan Kerusakan
+      const ticketsRows = ticketsCache.map((t, idx) => ({
+        "No": idx + 1,
+        "Nomor Tiket": t.ticketCode || "-",
+        "Waktu Lapor": t.reportedAt || "-",
+        "Pelapor": t.reporter || "-",
+        "Lokasi Ruangan": t.roomName || "-",
+        "Objek / Barang": t.assetName || "-",
+        "Tingkat Urgensi": t.priority || "-",
+        "Deskripsi Keluhan": t.desc || "-",
+        "Status Perbaikan": t.status || "-",
+        "Catatan Tim Sarpras": t.adminNote || "-",
+        "Waktu Update": t.updatedAt || "-"
+      }));
+      const wsTickets = XLSX.utils.json_to_sheet(
+        ticketsRows.length > 0
+          ? ticketsRows
+          : [{ "No": "", "Nomor Tiket": "Belum ada laporan kerusakan", "Waktu Lapor": "", "Pelapor": "", "Lokasi Ruangan": "", "Objek / Barang": "", "Tingkat Urgensi": "", "Deskripsi Keluhan": "", "Status Perbaikan": "", "Catatan Tim Sarpras": "", "Waktu Update": "" }]
+      );
+      XLSX.utils.book_append_sheet(wb, wsTickets, "Laporan Kerusakan");
+
+      // SHEET 4: Peminjaman Sarpras
+      const loansRows = loansCache.map((l, idx) => ({
+        "No": idx + 1,
+        "Nama Peminjam": l.borrower || "-",
+        "Barang / Ruangan Dipinjam": l.item || "-",
+        "Keperluan": l.purpose || "-",
+        "Waktu Pinjam": l.borrowedAt || "-",
+        "Tenggat Kembali": l.dueDate || "-",
+        "Status": l.status || "-",
+        "Waktu Dikembalikan": l.returnedAt || "-"
+      }));
+      const wsLoans = XLSX.utils.json_to_sheet(
+        loansRows.length > 0
+          ? loansRows
+          : [{ "No": "", "Nama Peminjam": "Belum ada data peminjaman", "Barang / Ruangan Dipinjam": "", "Keperluan": "", "Waktu Pinjam": "", "Tenggat Kembali": "", "Status": "", "Waktu Dikembalikan": "" }]
+      );
+      XLSX.utils.book_append_sheet(wb, wsLoans, "Peminjaman");
+
+      const fileName = `Rekap_Lengkap_ESarpras_${new Date().toISOString().slice(0, 10)}.xlsx`;
+      XLSX.writeFile(wb, fileName);
     }
 
     // ==================== GENERATOR STIKER QR & SCAN VIEW ====================
@@ -1822,7 +2052,7 @@
         if (!room) return;
         document.getElementById("scanned-badge-type").textContent = `KIR • ${room.code}`;
         document.getElementById("scanned-title").textContent = room.name;
-        document.getElementById("scanned-subtitle").textContent = `${room.unit} • Penanggung Jawab: ${room.pic || "-"}`;
+        document.getElementById("scanned-subtitle").textContent = room.unit;
 
         const pubRoomSel = document.getElementById("pub-ticket-room");
         if (pubRoomSel) {
