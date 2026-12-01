@@ -260,7 +260,7 @@
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Lokasi Ruangan *</label>
-              <select id="pub-ticket-room" onchange="populatePublicAssetDropdown()" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs bg-white font-semibold focus:outline-none focus:ring-2 focus:ring-teal-500">
+              <select id="pub-ticket-room" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs bg-white font-semibold focus:outline-none focus:ring-2 focus:ring-teal-500">
                 <option value="">-- Pilih Ruangan --</option>
               </select>
             </div>
@@ -268,9 +268,16 @@
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Barang / Fasilitas Bermasalah *</label>
-              <select id="pub-ticket-asset" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
-                <option value="">-- Umum / Fasilitas Ruangan --</option>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Kategori Sarpras Bermasalah *</label>
+              <select id="pub-ticket-category" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs bg-white font-semibold focus:outline-none focus:ring-2 focus:ring-teal-500">
+                <option value="Elektronik & IT">Elektronik & IT (Proyektor, Router, PC, TV)</option>
+                <option value="Mebel / Furnitur">Mebel / Furnitur (Meja, Kursi, Lemari, Papan Tulis)</option>
+                <option value="AC & Kelistrikan">AC & Kelistrikan (AC, Lampu, Stop Kontak, Kipas)</option>
+                <option value="Alat Belajar / Lab">Alat Belajar / Lab</option>
+                <option value="Perlengkapan Asrama">Perlengkapan Asrama (Ranjang, Kasur, Loker)</option>
+                <option value="Olahraga & Seni">Olahraga & Seni</option>
+                <option value="Bangunan / Sanitasi / Umum">Bangunan / Pintu / Jendela / Keran Air</option>
+                <option value="Lainnya">Lainnya</option>
               </select>
             </div>
             <div>
@@ -284,8 +291,8 @@
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Deskripsi Keluhan / Kerusakan *</label>
-            <textarea id="pub-ticket-desc" rows="3" required placeholder="Jelaskan kondisi kerusakan secara singkat dan jelas..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
+            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Deskripsi Nama Barang dan Keluhan / Kerusakan *</label>
+            <textarea id="pub-ticket-desc" rows="3" required placeholder="Contoh: AC tidak dingin dan meneteskan air, atau Kursi guru kakinya patah..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
           </div>
 
           <div class="flex items-center justify-end pt-1">
@@ -597,7 +604,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
           <div>
             <h2 class="text-base font-extrabold text-slate-900">Tiket Laporan Kerusakan & Pelacakan Perbaikan</h2>
-            <p class="text-xs text-slate-500">Cari berdasarkan <strong>Nomor Tiket (TK...)</strong>, nama pelapor, ruangan, atau objek kerusakan.</p>
+            <p class="text-xs text-slate-500">Cari berdasarkan <strong>Nomor Tiket (TK...)</strong>, nama pelapor, ruangan, kategori, atau keluhan kerusakan.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <input type="text" id="search-ticket-input" oninput="renderTicketsList()" placeholder="Cari No. Tiket / Pelapor / Ruangan..." class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs w-56 focus:outline-none focus:ring-2 focus:ring-teal-500" />
@@ -1705,18 +1712,6 @@
     }
 
     // ==================== TIKET LAPORAN KERUSAKAN & TRACKING ====================
-    function populatePublicAssetDropdown() {
-      const roomId = document.getElementById("pub-ticket-room").value;
-      const sel = document.getElementById("pub-ticket-asset");
-      sel.innerHTML = '<option value="">-- Umum / Fasilitas Ruangan --</option>';
-      assetsCache.filter(a => a.roomId === roomId).forEach(a => {
-        const opt = document.createElement("option");
-        opt.value = a.id;
-        opt.textContent = `${a.name} (${a.code})`;
-        sel.appendChild(opt);
-      });
-    }
-
     async function submitPublicTicket(e) {
       e.preventDefault();
       const btn = document.getElementById("btn-submit-pub-ticket");
@@ -1725,13 +1720,12 @@
 
       const reporter = document.getElementById("pub-ticket-reporter").value.trim();
       const roomId = document.getElementById("pub-ticket-room").value;
-      const assetId = document.getElementById("pub-ticket-asset").value;
+      const category = document.getElementById("pub-ticket-category").value;
       const priority = document.getElementById("pub-ticket-priority").value;
       const desc = document.getElementById("pub-ticket-desc").value.trim();
 
       const ticketCode = generateTicketNumber();
       const roomObj = roomsCache.find(r => r.id === roomId);
-      const assetObj = assetsCache.find(a => a.id === assetId);
       const id = "tkt-" + Date.now();
 
       await db.collection("sarpras_tickets").doc(id).set({
@@ -1740,8 +1734,9 @@
         reporter,
         roomId,
         roomName: roomObj ? roomObj.name : "-",
-        assetId: assetId || "",
-        assetName: assetObj ? assetObj.name : "Fasilitas Ruangan Umum",
+        assetId: "",
+        assetName: category,
+        category,
         priority,
         desc,
         adminNote: "",
@@ -1749,10 +1744,6 @@
         reportedAt: getFormattedNow(),
         createdAtMs: Date.now()
       });
-
-      if (assetObj && assetObj.condition === "Baik") {
-        await db.collection("sarpras_assets").doc(assetObj.id).update({ condition: "Rusak Ringan" });
-      }
 
       lastCreatedTicketCode = ticketCode;
       document.getElementById("pub-created-ticket-code").textContent = ticketCode;
@@ -1801,11 +1792,11 @@
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <p><span class="text-slate-400">Lokasi:</span> <strong class="text-slate-800">${escapeHtml(found.roomName)}</strong></p>
-            <p><span class="text-slate-400">Objek:</span> <strong class="text-slate-800">${escapeHtml(found.assetName)}</strong></p>
+            <p><span class="text-slate-400">Kategori:</span> <strong class="text-slate-800">${escapeHtml(found.category || found.assetName || "-")}</strong></p>
             <p><span class="text-slate-400">Pelapor:</span> <strong class="text-slate-800">${escapeHtml(found.reporter)}</strong></p>
             <p><span class="text-slate-400">Waktu Lapor:</span> <strong class="text-slate-800">${escapeHtml(found.reportedAt)}</strong></p>
           </div>
-          <p class="text-slate-700 bg-white p-2.5 rounded-lg border border-slate-200/70"><strong>Keluhan:</strong> ${escapeHtml(found.desc)}</p>
+          <p class="text-slate-700 bg-white p-2.5 rounded-lg border border-slate-200/70"><strong>Barang & Keluhan:</strong> ${escapeHtml(found.desc)}</p>
           ${found.adminNote ? `<p class="text-teal-900 bg-teal-50/80 p-2.5 rounded-lg border border-teal-200"><strong>Catatan Tim Sarpras:</strong> ${escapeHtml(found.adminNote)}</p>` : ""}
           ${found.updatedAt ? `<p class="text-[11px] text-slate-400 text-right">Pembaruan terakhir: ${escapeHtml(found.updatedAt)}</p>` : ""}
         </div>
@@ -1848,9 +1839,9 @@
           const matchCode = (t.ticketCode || "").toLowerCase().includes(kw);
           const matchReporter = (t.reporter || "").toLowerCase().includes(kw);
           const matchRoom = (t.roomName || "").toLowerCase().includes(kw);
-          const matchAsset = (t.assetName || "").toLowerCase().includes(kw);
+          const matchCat = (t.category || t.assetName || "").toLowerCase().includes(kw);
           const matchDesc = (t.desc || "").toLowerCase().includes(kw);
-          if (!matchCode && !matchReporter && !matchRoom && !matchAsset && !matchDesc) return false;
+          if (!matchCode && !matchReporter && !matchRoom && !matchCat && !matchDesc) return false;
         }
         return true;
       });
@@ -1864,6 +1855,7 @@
             const stBadge = t.status === "Selesai"
               ? "bg-emerald-100 text-emerald-800"
               : (t.status === "Sedang Diperbaiki" ? "bg-sky-100 text-sky-800" : "bg-amber-100 text-amber-800");
+            const catLabel = t.category || t.assetName || "-";
 
             const card = document.createElement("div");
             card.className = "p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5";
@@ -1878,7 +1870,7 @@
                 <span class="text-[11px] text-slate-400">${escapeHtml(t.reportedAt)}</span>
               </div>
               <div>
-                <p class="text-xs font-bold text-teal-800">Objek: ${escapeHtml(t.assetName)}</p>
+                <p class="text-xs font-bold text-teal-800">Kategori: ${escapeHtml(catLabel)}</p>
                 <p class="text-xs text-slate-700 mt-1">${escapeHtml(t.desc)}</p>
                 ${t.adminNote ? `<p class="text-xs text-teal-900 bg-teal-50 px-2.5 py-1.5 rounded-lg border border-teal-200 mt-1.5"><strong>Catatan Sarpras:</strong> ${escapeHtml(t.adminNote)}</p>` : ""}
                 <p class="text-[11px] text-slate-400 mt-1">Pelapor: ${escapeHtml(t.reporter)} ${t.updatedAt ? `• Update: ${escapeHtml(t.updatedAt)}` : ""}</p>
@@ -1904,7 +1896,7 @@
               <div>
                 <div class="flex items-center gap-1.5">
                   <span class="px-1.5 py-0.5 rounded bg-slate-800 text-white font-mono text-[10px] font-bold">${escapeHtml(t.ticketCode || "-")}</span>
-                  <p class="text-xs font-extrabold text-slate-900">${escapeHtml(t.roomName)} • <span class="text-teal-700">${escapeHtml(t.assetName)}</span></p>
+                  <p class="text-xs font-extrabold text-slate-900">${escapeHtml(t.roomName)} • <span class="text-teal-700">${escapeHtml(t.category || t.assetName || "-")}</span></p>
                 </div>
                 <p class="text-xs text-slate-600 line-clamp-1 mt-0.5">${escapeHtml(t.desc)}</p>
               </div>
@@ -2059,9 +2051,9 @@
         "Waktu Lapor": t.reportedAt || "-",
         "Pelapor": t.reporter || "-",
         "Lokasi Ruangan": t.roomName || "-",
-        "Objek / Barang": t.assetName || "-",
+        "Kategori Sarpras": t.category || t.assetName || "-",
         "Tingkat Urgensi": t.priority || "-",
-        "Deskripsi Keluhan": t.desc || "-",
+        "Deskripsi Barang & Keluhan": t.desc || "-",
         "Status Perbaikan": t.status || "-",
         "Catatan Tim Sarpras": t.adminNote || "-",
         "Waktu Update": t.updatedAt || "-"
@@ -2069,7 +2061,7 @@
       const wsTickets = XLSX.utils.json_to_sheet(
         ticketsRows.length > 0
           ? ticketsRows
-          : [{ "No": "", "Nomor Tiket": "Belum ada laporan kerusakan", "Waktu Lapor": "", "Pelapor": "", "Lokasi Ruangan": "", "Objek / Barang": "", "Tingkat Urgensi": "", "Deskripsi Keluhan": "", "Status Perbaikan": "", "Catatan Tim Sarpras": "", "Waktu Update": "" }]
+          : [{ "No": "", "Nomor Tiket": "Belum ada laporan kerusakan", "Waktu Lapor": "", "Pelapor": "", "Lokasi Ruangan": "", "Kategori Sarpras": "", "Tingkat Urgensi": "", "Deskripsi Barang & Keluhan": "", "Status Perbaikan": "", "Catatan Tim Sarpras": "", "Waktu Update": "" }]
       );
       XLSX.utils.book_append_sheet(wb, wsTickets, "Laporan Kerusakan");
 
@@ -2242,7 +2234,6 @@
         const pubRoomSel = document.getElementById("pub-ticket-room");
         if (pubRoomSel) {
           pubRoomSel.value = room.id;
-          populatePublicAssetDropdown();
         }
 
         if (catFilterEl) catFilterEl.classList.remove("hidden");
@@ -2259,8 +2250,10 @@
         const pubRoomSel = document.getElementById("pub-ticket-room");
         if (pubRoomSel && asset.roomId) {
           pubRoomSel.value = asset.roomId;
-          populatePublicAssetDropdown();
-          document.getElementById("pub-ticket-asset").value = asset.id;
+        }
+        const pubCatSel = document.getElementById("pub-ticket-category");
+        if (pubCatSel && asset.category) {
+          pubCatSel.value = asset.category;
         }
 
         if (catFilterEl) catFilterEl.classList.add("hidden");
