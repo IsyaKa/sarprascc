@@ -71,7 +71,7 @@
   <!-- MAIN CONTENT -->
   <main class="flex-grow max-w-5xl w-full mx-auto px-4 py-6 sm:py-8">
 
-    <!-- ==================== VIEW 0: PORTAL PUBLIK / SCAN QR ==================== -->
+    <!-- ==================== VIEW 0: PORTAL PUBLIK / SCAN QR & LACAK TIKET ==================== -->
     <div id="view-public" class="hidden max-w-2xl mx-auto space-y-6">
       <div class="hero-pattern rounded-2xl p-7 sm:p-8 text-white shadow-lg space-y-4">
         <div class="flex items-center justify-between">
@@ -94,7 +94,7 @@
         <div id="public-hero-default" class="pt-2 text-center space-y-2">
           <h1 class="text-xl sm:text-2xl font-extrabold">Portal Inventaris & Laporan Sarpras</h1>
           <p class="text-xs sm:text-sm text-slate-300 max-w-lg mx-auto leading-relaxed">
-            Pindai <strong>QR Code Ruangan / Barang</strong> untuk melihat daftar inventaris, atau laporkan kendala fasilitas sekolah melalui formulir di bawah ini.
+            Pindai <strong>QR Code Ruangan / Barang</strong>, ajukan laporan kerusakan, atau lacak status perbaikan menggunakan <strong>Nomor Tiket Bantuan</strong>.
           </p>
         </div>
 
@@ -105,11 +105,31 @@
         </div>
       </div>
 
+      <!-- MENU LACAK TIKET BANTUAN (PUBLIK) -->
+      <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div>
+            <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-teal-50 text-teal-700 mb-1">Tracking Perbaikan</span>
+            <h2 class="text-base font-extrabold text-slate-900">Lacak Tiket Bantuan Sarpras</h2>
+          </div>
+          <span class="text-[11px] text-slate-400 font-mono">Format: TK20261201001</span>
+        </div>
+
+        <form onsubmit="trackPublicTicket(event)" class="flex flex-col sm:flex-row gap-2.5">
+          <input type="text" id="track-ticket-input" required placeholder="Masukkan Nomor Tiket (misal: TK20261201001)..." class="flex-grow px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-mono uppercase focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition cursor-pointer shrink-0">
+            🔍 Lacak Status
+          </button>
+        </form>
+
+        <div id="track-ticket-result" class="hidden"></div>
+      </div>
+
       <!-- HASIL SCAN QR RUANGAN / BARANG -->
       <div id="public-scanned-detail" class="hidden bg-white rounded-2xl p-6 border border-slate-200 shadow-sm card-accent space-y-4">
         <div class="flex items-center justify-between border-b border-slate-100 pb-3">
           <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Daftar Aset / Detail Terdaftar</h2>
-          <button onclick="clearScanView()" class="text-xs font-bold text-teal-700 hover:underline cursor-pointer">Tampilkan Semua</button>
+          <button onclick="clearScanView()" class="text-xs font-bold text-teal-700 hover:underline cursor-pointer">Tutup Detail Scan</button>
         </div>
         <div id="public-scanned-items" class="space-y-2.5"></div>
       </div>
@@ -119,7 +139,21 @@
         <div class="border-b border-slate-100 pb-3">
           <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-100 text-amber-800 mb-1">Layanan Pengaduan Fasilitas</span>
           <h2 class="text-base font-extrabold text-slate-900">Laporkan Kerusakan Sarpras</h2>
-          <p class="text-xs text-slate-500 mt-0.5">Laporan Anda langsung masuk ke antrean tim Sarpras untuk segera ditindaklanjuti.</p>
+          <p class="text-xs text-slate-500 mt-0.5">Setelah mengirim laporan, Anda akan mendapatkan <strong>Nomor Tiket Bantuan</strong> untuk memantau proses perbaikan.</p>
+        </div>
+
+        <!-- NOTIFIKASI NOMOR TIKET BARU TERBIT -->
+        <div id="pub-ticket-success-box" class="hidden p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-emerald-800">✅ Laporan Kerusakan Berhasil Diterima!</span>
+            <button type="button" onclick="copyNewTicketCode()" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold cursor-pointer">
+              Salin Nomor Tiket
+            </button>
+          </div>
+          <p class="text-xs text-emerald-900">
+            Nomor Tiket Bantuan Anda: <strong id="pub-created-ticket-code" class="font-mono text-sm bg-white px-2.5 py-0.5 rounded border border-emerald-300 select-all">-</strong>
+          </p>
+          <p class="text-[11px] text-emerald-700">Simpan nomor tiket ini untuk melacak progres perbaikan di kolom <strong>Lacak Tiket Bantuan</strong> di atas.</p>
         </div>
 
         <form onsubmit="submitPublicTicket(event)" class="space-y-4">
@@ -158,10 +192,9 @@
             <textarea id="pub-ticket-desc" rows="3" required placeholder="Jelaskan kondisi kerusakan secara singkat dan jelas..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
           </div>
 
-          <div class="flex items-center justify-between pt-1">
-            <p id="pub-ticket-msg" class="text-xs font-bold text-emerald-700 hidden">✅ Laporan berhasil dikirim ke tim Sarpras!</p>
-            <button type="submit" class="ml-auto px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-sm transition cursor-pointer">
-              Kirim Laporan Kerusakan
+          <div class="flex items-center justify-end pt-1">
+            <button type="submit" id="btn-submit-pub-ticket" class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold shadow-sm transition cursor-pointer">
+              Kirim Laporan & Buat Nomor Tiket
             </button>
           </div>
         </form>
@@ -229,8 +262,8 @@
       <!-- ANTREAN TIKET KERUSAKAN TERBARU -->
       <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
         <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-          <h2 class="text-sm font-extrabold text-slate-900">Laporan Kerusakan Terbaru</h2>
-          <button onclick="switchMode('tickets')" class="text-xs font-bold text-teal-700 hover:underline cursor-pointer">Kelola Semua Tiket →</button>
+          <h2 class="text-sm font-extrabold text-slate-900">Laporan Kerusakan Aktif Terbaru</h2>
+          <button onclick="switchMode('tickets')" class="text-xs font-bold text-teal-700 hover:underline cursor-pointer">Kelola & Cari Semua Tiket →</button>
         </div>
         <div id="dash-recent-tickets" class="space-y-2.5"></div>
       </div>
@@ -387,20 +420,23 @@
       </div>
     </div>
 
-    <!-- ==================== VIEW 4: LAPORAN KERUSAKAN & PEMELIHARAAN ==================== -->
+    <!-- ==================== VIEW 4: LAPORAN KERUSAKAN & PENCARIAN TIKET ==================== -->
     <div id="view-tickets" class="hidden space-y-6">
       <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
           <div>
-            <h2 class="text-base font-extrabold text-slate-900">Tiket Laporan Kerusakan & Perbaikan</h2>
-            <p class="text-xs text-slate-500">Ubah status pengerjaan tiket. Jika ditandai <strong>Selesai</strong>, kondisi barang otomatis kembali <strong>Baik</strong>.</p>
+            <h2 class="text-base font-extrabold text-slate-900">Tiket Laporan Kerusakan & Pelacakan Perbaikan</h2>
+            <p class="text-xs text-slate-500">Cari berdasarkan <strong>Nomor Tiket (TK...)</strong>, nama pelapor, ruangan, atau objek kerusakan.</p>
           </div>
-          <select id="filter-ticket-status" onchange="renderTicketsList()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white font-semibold">
-            <option value="">Semua Status</option>
-            <option value="Menunggu Cek">Menunggu Cek</option>
-            <option value="Sedang Diperbaiki">Sedang Diperbaiki</option>
-            <option value="Selesai">Selesai</option>
-          </select>
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="text" id="search-ticket-input" oninput="renderTicketsList()" placeholder="Cari No. Tiket / Pelapor / Ruangan..." class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs w-56 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+            <select id="filter-ticket-status" onchange="renderTicketsList()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white font-semibold">
+              <option value="">Semua Status</option>
+              <option value="Menunggu Cek">Menunggu Cek</option>
+              <option value="Sedang Diperbaiki">Sedang Diperbaiki</option>
+              <option value="Selesai">Selesai</option>
+            </select>
+          </div>
         </div>
         <div id="tickets-list-container" class="space-y-3"></div>
       </div>
@@ -562,6 +598,7 @@
     let ticketsCache = [];
     let loansCache = [];
     let editingAssetId = null;
+    let lastCreatedTicketCode = "";
 
     function escapeHtml(text) {
       const div = document.createElement("div");
@@ -575,9 +612,29 @@
       return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
     }
 
+    // Generator Nomor Tiket Bantuan Format TKYYYYMMDDXXX (Contoh: TK20261201001)
+    function generateTicketNumber() {
+      const d = new Date();
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      const datePrefix = `TK${yyyy}${mm}${dd}`;
+
+      const sameDayTickets = ticketsCache.filter(t => (t.ticketCode || "").startsWith(datePrefix));
+      let maxSeq = 0;
+      sameDayTickets.forEach(t => {
+        const suffix = parseInt((t.ticketCode || "").slice(datePrefix.length), 10);
+        if (!isNaN(suffix) && suffix > maxSeq) {
+          maxSeq = suffix;
+        }
+      });
+
+      const nextSeq = String(maxSeq + 1).padStart(3, "0");
+      return `${datePrefix}${nextSeq}`;
+    }
+
     // ==================== CLOUD FIRESTORE LISTENERS ====================
     async function initCloudListeners() {
-      // Seed Super Admin jika koleksi users masih kosong
       const uSnap = await db.collection("sarpras_users").get();
       if (uSnap.empty) {
         const masterObj = {
@@ -1017,7 +1074,7 @@
       });
     }
 
-    // ==================== TIKET LAPORAN KERUSAKAN ====================
+    // ==================== TIKET LAPORAN KERUSAKAN & TRACKING ====================
     function populatePublicAssetDropdown() {
       const roomId = document.getElementById("pub-ticket-room").value;
       const sel = document.getElementById("pub-ticket-asset");
@@ -1032,18 +1089,24 @@
 
     async function submitPublicTicket(e) {
       e.preventDefault();
+      const btn = document.getElementById("btn-submit-pub-ticket");
+      btn.disabled = true;
+      btn.textContent = "Membuat Nomor Tiket...";
+
       const reporter = document.getElementById("pub-ticket-reporter").value.trim();
       const roomId = document.getElementById("pub-ticket-room").value;
       const assetId = document.getElementById("pub-ticket-asset").value;
       const priority = document.getElementById("pub-ticket-priority").value;
       const desc = document.getElementById("pub-ticket-desc").value.trim();
 
+      const ticketCode = generateTicketNumber();
       const roomObj = roomsCache.find(r => r.id === roomId);
       const assetObj = assetsCache.find(a => a.id === assetId);
       const id = "tkt-" + Date.now();
 
       await db.collection("sarpras_tickets").doc(id).set({
         id,
+        ticketCode,
         reporter,
         roomId,
         roomName: roomObj ? roomObj.name : "-",
@@ -1051,6 +1114,7 @@
         assetName: assetObj ? assetObj.name : "Fasilitas Ruangan Umum",
         priority,
         desc,
+        adminNote: "",
         status: "Menunggu Cek",
         reportedAt: getFormattedNow(),
         createdAtMs: Date.now()
@@ -1060,18 +1124,75 @@
         await db.collection("sarpras_assets").doc(assetObj.id).update({ condition: "Rusak Ringan" });
       }
 
+      lastCreatedTicketCode = ticketCode;
+      document.getElementById("pub-created-ticket-code").textContent = ticketCode;
+      document.getElementById("pub-ticket-success-box").classList.remove("hidden");
+      document.getElementById("track-ticket-input").value = ticketCode;
       document.getElementById("pub-ticket-desc").value = "";
-      const msg = document.getElementById("pub-ticket-msg");
-      msg.classList.remove("hidden");
-      setTimeout(() => msg.classList.add("hidden"), 4000);
+
+      btn.disabled = false;
+      btn.textContent = "Kirim Laporan & Buat Nomor Tiket";
+    }
+
+    function copyNewTicketCode() {
+      if (!lastCreatedTicketCode) return;
+      navigator.clipboard.writeText(lastCreatedTicketCode).then(() => {
+        alert(`Nomor Tiket ${lastCreatedTicketCode} berhasil disalin!`);
+      });
+    }
+
+    function trackPublicTicket(e) {
+      e.preventDefault();
+      const queryCode = document.getElementById("track-ticket-input").value.trim().toUpperCase();
+      const resultBox = document.getElementById("track-ticket-result");
+      if (!queryCode) return;
+
+      const found = ticketsCache.find(t => (t.ticketCode || "").toUpperCase() === queryCode);
+      resultBox.classList.remove("hidden");
+
+      if (!found) {
+        resultBox.innerHTML = `
+          <div class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-semibold">
+            ❌ Nomor Tiket <strong class="font-mono">${escapeHtml(queryCode)}</strong> tidak ditemukan. Pastikan penulisan kode tiket sudah sesuai (contoh: TK20261201001).
+          </div>
+        `;
+        return;
+      }
+
+      const stBadge = found.status === "Selesai"
+        ? "bg-emerald-100 text-emerald-800 border-emerald-300"
+        : (found.status === "Sedang Diperbaiki" ? "bg-sky-100 text-sky-800 border-sky-300" : "bg-amber-100 text-amber-800 border-amber-300");
+
+      resultBox.innerHTML = `
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-2">
+            <span class="font-mono font-extrabold text-teal-800 bg-teal-50 px-2.5 py-0.5 rounded border border-teal-200">${escapeHtml(found.ticketCode)}</span>
+            <span class="px-2.5 py-0.5 rounded-full font-extrabold border ${stBadge}">${escapeHtml(found.status)}</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <p><span class="text-slate-400">Lokasi:</span> <strong class="text-slate-800">${escapeHtml(found.roomName)}</strong></p>
+            <p><span class="text-slate-400">Objek:</span> <strong class="text-slate-800">${escapeHtml(found.assetName)}</strong></p>
+            <p><span class="text-slate-400">Pelapor:</span> <strong class="text-slate-800">${escapeHtml(found.reporter)}</strong></p>
+            <p><span class="text-slate-400">Waktu Lapor:</span> <strong class="text-slate-800">${escapeHtml(found.reportedAt)}</strong></p>
+          </div>
+          <p class="text-slate-700 bg-white p-2.5 rounded-lg border border-slate-200/70"><strong>Keluhan:</strong> ${escapeHtml(found.desc)}</p>
+          ${found.adminNote ? `<p class="text-teal-900 bg-teal-50/80 p-2.5 rounded-lg border border-teal-200"><strong>Catatan Tim Sarpras:</strong> ${escapeHtml(found.adminNote)}</p>` : ""}
+          ${found.updatedAt ? `<p class="text-[11px] text-slate-400 text-right">Pembaruan terakhir: ${escapeHtml(found.updatedAt)}</p>` : ""}
+        </div>
+      `;
     }
 
     async function updateTicketStatus(id, newStatus) {
       const tkt = ticketsCache.find(t => t.id === id);
+      const note = prompt(`Masukkan catatan tindak lanjut untuk tiket ${tkt?.ticketCode || ""} (opsional):`, tkt?.adminNote || "");
+      if (note === null) return;
+
       await db.collection("sarpras_tickets").doc(id).update({
         status: newStatus,
+        adminNote: note.trim(),
         updatedAt: getFormattedNow()
       });
+
       if (newStatus === "Selesai" && tkt && tkt.assetId) {
         const assetExists = assetsCache.some(a => a.id === tkt.assetId);
         if (assetExists) {
@@ -1089,12 +1210,24 @@
       const container = document.getElementById("tickets-list-container");
       const dashContainer = document.getElementById("dash-recent-tickets");
       const statusFilter = document.getElementById("filter-ticket-status")?.value || "";
+      const kw = (document.getElementById("search-ticket-input")?.value || "").trim().toLowerCase();
 
-      const filtered = ticketsCache.filter(t => !statusFilter || t.status === statusFilter);
+      const filtered = ticketsCache.filter(t => {
+        if (statusFilter && t.status !== statusFilter) return false;
+        if (kw) {
+          const matchCode = (t.ticketCode || "").toLowerCase().includes(kw);
+          const matchReporter = (t.reporter || "").toLowerCase().includes(kw);
+          const matchRoom = (t.roomName || "").toLowerCase().includes(kw);
+          const matchAsset = (t.assetName || "").toLowerCase().includes(kw);
+          const matchDesc = (t.desc || "").toLowerCase().includes(kw);
+          if (!matchCode && !matchReporter && !matchRoom && !matchAsset && !matchDesc) return false;
+        }
+        return true;
+      });
 
       if (container) {
         if (filtered.length === 0) {
-          container.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Tidak ada tiket laporan kerusakan.</p>`;
+          container.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Tidak ada tiket laporan kerusakan yang cocok dengan pencarian.</p>`;
         } else {
           container.innerHTML = "";
           filtered.forEach(t => {
@@ -1106,7 +1239,8 @@
             card.className = "p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5";
             card.innerHTML = `
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2 py-0.5 rounded bg-slate-900 text-white font-mono text-[10px] font-extrabold">${escapeHtml(t.ticketCode || "TANPA-KODE")}</span>
                   <span class="px-2 py-0.5 rounded text-[10px] font-extrabold ${stBadge}">${escapeHtml(t.status)}</span>
                   <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-bold">${escapeHtml(t.priority)}</span>
                   <span class="text-xs font-extrabold text-slate-900">📍 ${escapeHtml(t.roomName)}</span>
@@ -1116,7 +1250,8 @@
               <div>
                 <p class="text-xs font-bold text-teal-800">Objek: ${escapeHtml(t.assetName)}</p>
                 <p class="text-xs text-slate-700 mt-1">${escapeHtml(t.desc)}</p>
-                <p class="text-[11px] text-slate-400 mt-1">Pelapor: ${escapeHtml(t.reporter)}</p>
+                ${t.adminNote ? `<p class="text-xs text-teal-900 bg-teal-50 px-2.5 py-1.5 rounded-lg border border-teal-200 mt-1.5"><strong>Catatan Sarpras:</strong> ${escapeHtml(t.adminNote)}</p>` : ""}
+                <p class="text-[11px] text-slate-400 mt-1">Pelapor: ${escapeHtml(t.reporter)} ${t.updatedAt ? `• Update: ${escapeHtml(t.updatedAt)}` : ""}</p>
               </div>
               <div class="pt-2 border-t border-slate-200/70 flex flex-wrap items-center gap-2">
                 <button onclick="updateTicketStatus('${t.id}', 'Sedang Diperbaiki')" class="px-2.5 py-1 rounded-lg bg-sky-600 text-white text-xs font-bold cursor-pointer">Proses Perbaikan</button>
@@ -1137,8 +1272,11 @@
           dashContainer.innerHTML = recent.map(t => `
             <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
               <div>
-                <p class="text-xs font-extrabold text-slate-900">${escapeHtml(t.roomName)} • <span class="text-teal-700">${escapeHtml(t.assetName)}</span></p>
-                <p class="text-xs text-slate-600 line-clamp-1">${escapeHtml(t.desc)}</p>
+                <div class="flex items-center gap-1.5">
+                  <span class="px-1.5 py-0.5 rounded bg-slate-800 text-white font-mono text-[10px] font-bold">${escapeHtml(t.ticketCode || "-")}</span>
+                  <p class="text-xs font-extrabold text-slate-900">${escapeHtml(t.roomName)} • <span class="text-teal-700">${escapeHtml(t.assetName)}</span></p>
+                </div>
+                <p class="text-xs text-slate-600 line-clamp-1 mt-0.5">${escapeHtml(t.desc)}</p>
               </div>
               <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold shrink-0">${escapeHtml(t.status)}</span>
             </div>
